@@ -57,24 +57,65 @@ def get_source() -> str:
     return _DEFAULT_SOURCE
 
 
-def _open_dataset() -> ds.Dataset:
+_PARTITION_SCHEMA = pa.schema([("country", pa.string()), ("year", pa.int32())])
+
+
+def _partitioning():
+    return ds.partitioning(_PARTITION_SCHEMA, flavor="hive")
+
+
+def _resolve_source():
+    """Return (filesystem or None, base path) for the current source."""
     src = get_source()
-    partitioning = ds.partitioning(
-        pa.schema([("country", pa.string()), ("year", pa.int32())]),
-        flavor="hive",
-    )
     # Anonymous gs:// reads need an explicit GcsFileSystem with anonymous=True;
     # passing a bare gs:// URI to ds.dataset() tries to authenticate and fails
     # on a public bucket if the user has no GCP creds.
     if src.startswith("gs://"):
         from pyarrow import fs
-        rest = src[len("gs://"):]
-        bucket, _, path = rest.partition("/")
-        gcs = fs.GcsFileSystem(anonymous=True)
-        target = f"{bucket}/{path}" if path else bucket
-        return ds.dataset(target, filesystem=gcs,
-                          format="parquet", partitioning=partitioning)
-    return ds.dataset(src, format="parquet", partitioning=partitioning)
+        rest = src[len("gs://"):].rstrip("/")
+        return fs.GcsFileSystem(anonymous=True), rest
+    return None, src
+
+
+def _open_dataset() -> ds.Dataset:
+    """Whole-release dataset. Its schema is inferred from ONE file, so it does
+    not list columns that only some countries carry; use
+    :func:`_open_country_dataset` to read data."""
+    filesystem, base = _resolve_source()
+    return ds.dataset(base, filesystem=filesystem,
+                      format="parquet", partitioning=_partitioning())
+
+
+def _open_country_dataset(country: str) -> "ds.Dataset | None":
+    """Dataset over one country's partitions with the union of their schemas.
+
+    ``ds.dataset()`` infers the schema from the first file it finds
+    (Afghanistan), so columns that Afghanistan lacks (``month``, ``reg``,
+    ``special_type_b``, ``turnout_reg``, ``party_c``, ...) were silently
+    dropped for every country. Here the schema is unified across the
+    country's own files, as the R package does per partition.
+    """
+    filesystem, base = _resolve_source()
+    root = f"{base.rstrip('/')}/country={country}"
+    try:
+        sub = ds.dataset(root, filesystem=filesystem, format="parquet")
+        files = list(sub.files)
+    except (FileNotFoundError, OSError):
+        files = []
+    if not files:
+        return None
+    schemas = [pq.read_schema(f, filesystem=filesystem) for f in files]
+    # Partition columns come from the paths; drop any copy stored in a file.
+    unified = pa.unify_schemas(
+        [pa.schema([f for f in s if f.name not in _PARTITION_SCHEMA.names])
+         for s in schemas],
+        promote_options="permissive",
+    )
+    for f in _PARTITION_SCHEMA:
+        unified = unified.append(f)
+    return ds.dataset(files, schema=unified, filesystem=filesystem,
+                      format="parquet", partitioning=_partitioning(),
+                      partition_base_dir=base.rstrip("/"))
 
 
 def _read_index() -> "pd.DataFrame | None":
@@ -123,9 +164,18 @@ def sage_years(country: str) -> list[int]:
     return sorted(set(int(y) for y in table.column("year").to_pylist()))
 
 
-def sage_columns() -> list[str]:
-    """Return all column names exposed by the dataset (including the
-    partition columns ``country`` and ``year``)."""
+def sage_columns(country: Optional[str] = None) -> list[str]:
+    """Return column names (including the partition columns ``country`` and
+    ``year``). With ``country``, the union over that country's files; without
+    it, the columns of the whole-release schema, which pyarrow infers from a
+    single file and so may omit columns only some countries carry."""
+    if country is not None:
+        d = _open_country_dataset(country)
+        if d is None:
+            raise KeyError(f"no SAGE data for country {country!r}")
+        names = list(d.schema.names)
+        front = [c for c in ("country", "year") if c in names]
+        return front + [c for c in names if c not in front]
     return list(_open_dataset().schema.names)
 
 
@@ -153,14 +203,17 @@ def sage_load(
     min_match_confidence : {"high", "medium", "low"}, optional
         Restrict to rows whose ``match_confidence`` is at least this strict.
     drop_all_na : bool, default True
-        Drop columns that are entirely NA for this country slice. Without
-        this, Arrow's union schema across the hive-partitioned dataset
-        surfaces every column that any partition carries (so an Iceland
-        slice would carry ``NAME4`` from Brazil as a wholly-NA column).
-        Set to ``False`` to preserve the full union schema.
+        Drop columns that are entirely NA for this slice (for example
+        ``month`` when only the main election's years are selected). The
+        schema is the union of the country's own files, so set this to
+        ``False`` to keep every column the country carries.
     """
     if not isinstance(country, str):
         raise TypeError("country must be a single string")
+
+    dataset = _open_country_dataset(country)
+    if dataset is None:
+        raise KeyError(f"no SAGE data for country {country!r}")
 
     flt = ds.field("country") == country
     if years is not None:
@@ -182,9 +235,13 @@ def sage_load(
 
     cols = None
     if columns is not None:
-        cols = list({"country", "year", *columns})
+        unknown = [c for c in columns if c not in dataset.schema.names]
+        if unknown:
+            raise KeyError(f"columns not in SAGE {country}: {unknown}")
+        cols = ["country", "year"] + [c for c in dict.fromkeys(columns)
+                                      if c not in ("country", "year")]
 
-    table = _open_dataset().to_table(columns=cols, filter=flt)
+    table = dataset.to_table(columns=cols, filter=flt)
     df = table.to_pandas()
     if drop_all_na and len(df):
         df = df.dropna(axis="columns", how="all")

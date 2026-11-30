@@ -9,8 +9,10 @@ Parquet release through Apache Arrow.
 ## Install (development)
 
 ```r
-# install.packages("remotes")
-remotes::install_github("noahdasanaike/sage", subdir = "sage_R")
+install.packages("sage")
+
+# development version:
+# remotes::install_github("noahdasanaike/sage", subdir = "sage_R")
 ```
 
 ## Usage
