@@ -59,18 +59,18 @@ set the `election_type` argument, for instance
 `election_type = "Legislative (lower house)"`.
 
 Code written for earlier versions that adds up votes by country and year
-without filtering on `election_type` will now combine different elections. The
-`special_type` and `round` columns separate contests within an election type,
-such as the two ballots of a mixed system or the two rounds of a presidential
-election.
+without filtering on `election_type` will now combine different elections. Contests
+within an election type, such as the two ballots of a mixed system or the two
+rounds of a presidential election, are distinguished by the `special_type` and
+`round` columns.
 
 ## Polygons
 
 `sage_polygons()` returns the polygons for one country as an `sf` data frame.
 In countries whose rows contain a `polygon_id` column (since SAGE v2.0), join
-the polygons to the results on `country`, `year`, and `polygon_id`. The `NAME`
-columns can match two different areas when two elections in the same year used
-the same names.
+the polygons to the results on `country`, `year`, and `polygon_id`. A join on
+the `NAME` columns can match two different areas when two elections in the same
+year used the same names.
 
 ## Using the package without network access
 
@@ -87,7 +87,7 @@ sage_countries()   # "Iceland" "Samoa"
 
 A local copy of the archive should include the `_index.csv` manifest at the
 root of the release. Without the manifest, the package opens the directory as a
-single Arrow dataset, whose schema is taken from a single file. The columns that
+single Arrow dataset, with a schema taken from a single file. The columns that
 only some countries contain (`candidate`, `NAME4`, and so on) would therefore
 be dropped.
 

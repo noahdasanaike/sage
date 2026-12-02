@@ -60,18 +60,18 @@ set the `election_type` argument, for instance
 `election_type="Legislative (lower house)"`.
 
 Code written for earlier versions that adds up votes by country and year
-without filtering on `election_type` will now combine different elections. The
-`special_type` and `round` columns separate contests within an election type,
-such as the two ballots of a mixed system or the two rounds of a presidential
-election.
+without filtering on `election_type` will now combine different elections. Contests
+within an election type, such as the two ballots of a mixed system or the two
+rounds of a presidential election, are distinguished by the `special_type` and
+`round` columns.
 
 ## Polygons
 
 `sage_polygons()` returns the polygons for one country as a
 `geopandas.GeoDataFrame`. In countries whose rows contain a `polygon_id`
 column (since SAGE v2.0), join the polygons to the results on `country`,
-`year`, and `polygon_id`. The `NAME` columns can match two different areas
-when two elections in the same year used the same names.
+`year`, and `polygon_id`. A join on the `NAME` columns can match two different
+areas when two elections in the same year used the same names.
 
 ## Querying the archive with SQL
 
