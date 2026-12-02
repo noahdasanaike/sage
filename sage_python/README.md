@@ -1,16 +1,19 @@
 # sage (Python package)
 
-`sage` provides convenience helpers for the Small-Area Global Elections (SAGE)
-archive. It lets you pull a (country, years, columns) slice without ever
-downloading the full per-country files. Under the hood it queries the
-hive-partitioned Parquet release through Apache Arrow.
+The `sage` package retrieves election results from the Small-Area Global
+Elections (SAGE) archive. The archive is published as a Parquet dataset
+partitioned by country and year. Using Apache Arrow, the package therefore
+reads only the files that a given request requires, instead of the full
+country-level files.
 
-## Install (development)
+## Installation
 
 ```bash
-pip install -e .
-# or, when published:
-# pip install sage-elections
+pip install sage-elections
+# With support for polygons:
+# pip install "sage-elections[geo]"
+# Development version, from a clone of the repository:
+# pip install -e .
 ```
 
 ## Usage
@@ -18,37 +21,55 @@ pip install -e .
 ```python
 import sage
 
-# Point to the public release (or any Arrow-readable URI)
+# Use the public release (or any other location that Arrow can read).
 sage.set_source("gs://sage-archive/parquet")
-# or, on the original machine:
-# sage.set_source("J:/Output_c_parquet")
+# Or use a local copy of the archive:
+# sage.set_source("path/to/parquet")
 
-# What's available?
-sage.sage_countries()                   # 134 country names
-sage.sage_years("Germany")              # [1998, 2002, 2005, 2009, 2013, 2017, 2021]
-sage.sage_columns()                     # all release columns
+sage.sage_countries()        # the 134 country names
+sage.sage_years("Germany")   # the years with results for Germany
+sage.sage_columns()          # the columns in the release
 
-# Pull a slice into pandas
+# Results for Germany in 2021, restricted to four columns.
 de_2021 = sage.sage_load(
     "Germany",
     years=[2021],
     columns=["party", "votes", "NAME3", "NAME5"],
 )
 
-# All Italian presidential rows where the Party Facts match is high or medium:
-it_pres = sage.sage_load(
+# Italian lower-house results for parties matched to Party Facts with high or
+# medium confidence.
+it_lower = sage.sage_load(
     "Italy",
-    election_type="Presidential",
+    election_type="Legislative (lower house)",
     min_match_confidence="medium",
 )
 ```
 
-`sage_load` returns a `pandas.DataFrame`. The Parquet partitioning is on
-`country` + `year`, so the most common subsetting (one country, one or a
-few years) is a single partition read and returns in seconds.
+`sage_load()` returns a `pandas.DataFrame`. Because the archive is partitioned
+by country and year, the most common request (one country in one or a few
+years) requires reading only a few files and completes in seconds.
 
-For SQL users, the same dataset can be queried via DuckDB without going
-through this package:
+## Election types
+
+Since SAGE v2.0, the archive includes regional, local, and upper-house
+elections, referendums, and other elections, in addition to national
+legislative and presidential elections. `sage_load()` returns all of these
+elections by default. To restrict the result to particular types of election,
+set the `election_type` argument, for instance
+`election_type="Legislative (lower house)"`.
+
+## Polygons
+
+`sage_polygons()` returns the polygons for one country as a
+`geopandas.GeoDataFrame`. In countries whose rows contain a `polygon_id`
+column (since SAGE v2.0), join the polygons to the results on `country`,
+`year`, and `polygon_id`. The `NAME` columns can match two different areas
+when two elections in the same year used the same names.
+
+## Querying the archive with SQL
+
+The archive can also be queried using DuckDB, without this package:
 
 ```python
 import duckdb

@@ -1,17 +1,17 @@
 # sage (R package)
 
-Convenience helpers for the Small-Area Global Elections (SAGE) archive.
+The `sage` package retrieves election results from the Small-Area Global
+Elections (SAGE) archive. The archive is published as a Parquet dataset
+partitioned by country and year. Using Apache Arrow, the package therefore
+reads only the files that a given request requires, instead of the full
+country-level RDS files.
 
-`sage` lets you pull a (country, years, columns) slice without ever reading
-the giant per-country RDS files. Under the hood it queries the partitioned
-Parquet release through Apache Arrow.
-
-## Install (development)
+## Installation
 
 ```r
 install.packages("sage")
 
-# development version:
+# Development version:
 # remotes::install_github("noahdasanaike/sage", subdir = "sage_R")
 ```
 
@@ -20,40 +20,57 @@ install.packages("sage")
 ```r
 library(sage)
 
-# Point to the public release (or any Arrow-readable URI)
+# Use the public release (or any other location that Arrow can read).
 sage_set_source("https://storage.googleapis.com/sage-archive/parquet")
-# or, on the original machine:
-# sage_set_source("J:/Output_c_parquet")
+# Or use a local copy of the archive:
+# sage_set_source("path/to/parquet")
 
-# What's available?
-sage_countries()                  # 134 country names
-sage_years("Germany")             # c(1998, 2002, 2005, 2009, 2013, 2017, 2021)
-sage_columns()                    # all release columns
+sage_countries()        # the 134 country names
+sage_years("Germany")   # the years with results for Germany
+sage_columns()          # the columns in the release
 
-# Pull a slice
+# Results for Germany in 2021, restricted to four columns.
 de_2021 <- sage_load(
   "Germany",
   years   = 2021,
   columns = c("party", "votes", "NAME3", "NAME5")
 )
 
-# All Italian presidential rows where the Party Facts match is high or medium:
-it_pres <- sage_load(
+# Italian lower-house results for parties matched to Party Facts with high or
+# medium confidence.
+it_lower <- sage_load(
   "Italy",
-  election_type        = "Presidential",
+  election_type        = "Legislative (lower house)",
   min_match_confidence = "medium"
 )
 ```
 
-`sage_load` returns a tibble. The Parquet partitioning is on
-`country` + `year`, so the most common subsetting (one country, one or a
-few years) is a single partition read and returns in seconds.
+`sage_load()` returns a tibble. Because the archive is partitioned by country
+and year, the most common request (one country in one or a few years)
+requires reading only a few files and completes in seconds.
 
-## Trying it without network access
+## Election types
 
-The package ships a 26 KB excerpt of the archive (Iceland and Samoa) so the
-interface can be exercised offline; every example in the help pages runs
-against it.
+Since SAGE v2.0, the archive includes regional, local, and upper-house
+elections, referendums, and other elections, in addition to national
+legislative and presidential elections. `sage_load()` returns all of these
+elections by default. To restrict the result to particular types of election,
+set the `election_type` argument, for instance
+`election_type = "Legislative (lower house)"`.
+
+## Polygons
+
+`sage_polygons()` returns the polygons for one country as an `sf` data frame.
+In countries whose rows contain a `polygon_id` column (since SAGE v2.0), join
+the polygons to the results on `country`, `year`, and `polygon_id`. The `NAME`
+columns can match two different areas when two elections in the same year used
+the same names.
+
+## Using the package without network access
+
+The package includes a 26 KB excerpt of the archive (Iceland and Samoa), which
+allows the functions to be used offline. The examples in the help pages use
+this excerpt, except those marked as requiring network access.
 
 ```r
 sage_set_source(system.file("extdata", "mini_archive", package = "sage"))
@@ -62,15 +79,16 @@ sage_countries()   # "Iceland" "Samoa"
 
 ## Local copies of the archive
 
-A local copy should include the `_index.csv` manifest that sits at the root of
-the release. Without it the package falls back to opening the tree as a single
-Arrow dataset, whose schema comes from one fragment, so columns that only some
-countries carry (`candidate`, `NAME4`, ...) would be dropped.
+A local copy of the archive should include the `_index.csv` manifest at the
+root of the release. Without the manifest, the package opens the directory as a
+single Arrow dataset, whose schema is taken from a single file. The columns that
+only some countries contain (`candidate`, `NAME4`, and so on) would therefore
+be dropped.
 
 ## Development
 
 ```r
-devtools::document()   # regenerate man/ and NAMESPACE from the roxygen blocks
-devtools::test()       # offline tests always; live-archive tests when reachable
+devtools::document()   # regenerate man/ and NAMESPACE from the roxygen comments
+devtools::test()       # offline tests, plus tests against the live archive when it can be reached
 devtools::check()
 ```

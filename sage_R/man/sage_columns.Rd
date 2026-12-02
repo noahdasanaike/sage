@@ -2,25 +2,25 @@
 % Please edit documentation in R/sage.R
 \name{sage_columns}
 \alias{sage_columns}
-\title{List the columns available in the dataset}
+\title{List the columns in the archive}
 \usage{
 sage_columns()
 }
 \value{
-A character vector of column names, beginning with \code{"country"}
-and \code{"year"}.
+A character vector of column names, with \code{"country"} and
+\code{"year"} first.
 }
 \description{
-Not every column is populated for every country; this returns the union of
-columns over the largest partition of each of several countries, which is
-what surfaces the optional deep-hierarchy columns (\code{NAME4},
-\code{NAME5}, ...). The answer is cached for the session, and is discarded
-when \code{\link[=sage_set_source]{sage_set_source()}} changes the source.
+Not every column is populated for every country. The function returns the
+union of the columns of the largest partitions of six countries, which
+includes the optional columns of deeper administrative hierarchies
+(\code{NAME4}, \code{NAME5}, and so on). The result is cached for the
+session and discarded when a new source is set using \code{\link[=sage_set_source]{sage_set_source()}}.
 }
 \examples{
 sage_set_source(system.file("extdata", "mini_archive", package = "sage"))
 sage_columns()
 }
 \seealso{
-\code{\link[=sage_load]{sage_load()}}, whose \code{columns} argument takes these names.
+\code{\link[=sage_load]{sage_load()}}, whose \code{columns} argument accepts these names.
 }

@@ -2,7 +2,7 @@
 % Please edit documentation in R/sage.R
 \name{sage_load}
 \alias{sage_load}
-\title{Load a (country, years, columns) slice of SAGE}
+\title{Load the election results for one country}
 \usage{
 sage_load(
   country,
@@ -14,30 +14,45 @@ sage_load(
 )
 }
 \arguments{
-\item{country}{Single country name; required.}
+\item{country}{A single country name. Required.}
 
-\item{years}{Optional integer vector of years (default: all available).}
+\item{years}{An optional integer vector of years. By default, all available
+years are returned.}
 
-\item{columns}{Optional character vector of column names (default: all).}
+\item{columns}{An optional character vector of column names. By default,
+all columns are returned. The \code{country} and \code{year} columns are
+always included.}
 
-\item{election_type}{Optional character filter on \code{election_type}
-(e.g., \code{"Presidential"}).}
+\item{election_type}{An optional character vector of election types (for
+instance, \code{"Legislative (lower house)"}). Only the rows whose
+\code{election_type} is one of these values are returned.}
 
-\item{min_match_confidence}{If non-NULL, restricts to rows whose
-\code{match_confidence} is at least this strict (\code{"high"} keeps only
-high; \code{"medium"} keeps high+medium; etc.).}
+\item{min_match_confidence}{If not \code{NULL}, the minimum confidence of
+the match between a party and Party Facts that a row must have in order to
+be returned: \code{"high"} returns only high-confidence matches,
+\code{"medium"} returns high and medium, and \code{"low"} returns high,
+medium, and low. Rows with any other value of \code{match_confidence},
+including missing values, are dropped.}
 
-\item{drop_all_na}{Drop columns that are entirely NA for the slice. The
-union schema carries every column any partition has, so a country slice
-would otherwise show columns that never apply to it.}
+\item{drop_all_na}{If \code{TRUE} (the default), drops the columns that are
+entirely missing in the returned rows. Because the schema of the archive
+contains every column of every partition, the result would otherwise
+include columns that do not apply to the country.}
 }
 \value{
-A tibble, with \code{country} and \code{year} as the first two
+A tibble, with \code{country} and \code{year} as its first two
 columns.
 }
 \description{
-Reads only the partitions the request needs, one file per (country, year),
-and returns them as a single tibble.
+Reads only the partitions required for the request, one file per country
+and year, and returns them as a single tibble.
+}
+\details{
+Since SAGE v2.0, the archive includes regional, local, and upper-house
+elections, referendums, and other elections, in addition to national
+legislative and presidential elections. All of these elections are returned
+by default. Use \code{election_type} to restrict the result to particular
+types of election.
 }
 \examples{
 sage_set_source(system.file("extdata", "mini_archive", package = "sage"))
@@ -45,17 +60,19 @@ is_2020 <- sage_load("Iceland", years = 2020)
 dim(is_2020)
 names(is_2020)
 
-# Restrict to a few columns; country and year are always kept.
+# Restrict the result to two columns. The country and year columns are
+# always included.
 sage_load("Iceland", years = 2020, columns = c("party", "votes"))
 
 \dontrun{
-# Against the full release (requires network access).
+# Using the full release (requires network access).
 sage_set_source("gs://sage-archive/parquet")
 de_2021 <- sage_load("Germany", years = 2021, columns = c("party", "votes", "NAME3"))
-all_de_high <- sage_load("Germany", min_match_confidence = "high")
+de_ep <- sage_load("Germany", election_type = "European Parliament")
+de_high <- sage_load("Germany", min_match_confidence = "high")
 }
 }
 \seealso{
-\code{\link[=sage_columns]{sage_columns()}} for the available columns, \code{\link[=sage_polygons]{sage_polygons()}} for
-boundaries.
+\code{\link[=sage_columns]{sage_columns()}} for the available columns, and \code{\link[=sage_polygons]{sage_polygons()}}
+for the boundaries.
 }

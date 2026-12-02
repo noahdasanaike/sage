@@ -2,34 +2,35 @@
 % Please edit documentation in R/sage.R
 \name{sage_set_source}
 \alias{sage_set_source}
-\title{Set the source URL or path for the SAGE archive}
+\title{Set the location of the SAGE archive}
 \usage{
 sage_set_source(source)
 }
 \arguments{
-\item{source}{A local path or remote URI (e.g., \code{"gs://bucket/path"},
-\code{"https://example.com/sage_parquet"}, or a local directory). A
+\item{source}{A local directory or a remote URI, such as
+\code{"gs://bucket/path"} or \code{"https://example.com/sage_parquet"}. A
 trailing slash on a remote URI is ignored.}
 }
 \value{
 The source, invisibly.
 }
 \description{
-Sets the archive every other function in the package reads from. The setting
-is global to the session and persists until it is changed again; unset, the
-package falls back to the \code{SAGE_SOURCE} environment variable and then to
+Sets the archive from which the other functions in the package read. The
+setting applies to the current session and remains in place until it is
+changed. If no source has been set, the package uses the
+\code{SAGE_SOURCE} environment variable and, if that variable is also unset,
 the public bucket.
 }
 \examples{
-# Point the package at the offline excerpt that ships with it.
+# Use the excerpt of the archive that is included in the package.
 sage_set_source(system.file("extdata", "mini_archive", package = "sage"))
 sage_countries()
 
 \dontrun{
-# The full public release (requires network access).
+# Use the full public release (requires network access).
 sage_set_source("gs://sage-archive/parquet")
 }
 }
 \seealso{
-\code{\link[=sage_load]{sage_load()}} to read a slice from the source that is set here.
+\code{\link[=sage_load]{sage_load()}}, which reads from the source set here.
 }

@@ -2,38 +2,45 @@
 % Please edit documentation in R/sage.R
 \name{sage_polygons}
 \alias{sage_polygons}
-\title{Load the polygon set for one country}
+\title{Load the polygons for one country}
 \usage{
 sage_polygons(country, years = NULL)
 }
 \arguments{
 \item{country}{Country name.}
 
-\item{years}{Optional integer vector of years.}
+\item{years}{An optional integer vector of years.}
 }
 \value{
-An \code{sf} data frame, or \code{NULL} invisibly if the source has
-no polygons for the country.
+An \code{sf} data frame, or \code{NULL} (invisibly) if the source
+contains no polygons for the country.
 }
 \description{
-SAGE ships a parallel \code{polygons/} tree (one geoparquet per country)
-alongside the main parquet release; the polygons carry only the
-\code{NAME}-key + \code{year} + \code{geometry} columns and are
-deduplicated to one row per unique polygon. Use this helper when you need
-boundaries for choropleth mapping; the main \code{sage_load()} only
-returns lat/long.
+In addition to the main Parquet release, SAGE publishes a separate
+\code{polygons/} directory with one GeoParquet file per country. Each
+polygon file contains only the key columns, \code{year}, and
+\code{geometry}, with one row per distinct polygon. The function is intended
+for mapping. The rows returned by \code{sage_load()} contain the latitude
+and longitude of each unit but no boundaries.
 }
 \details{
+In countries whose rows contain a \code{polygon_id} column (since SAGE
+v2.0), join the polygons to the rows returned by \code{sage_load()} on
+\code{country}, \code{year}, and \code{polygon_id}. The \code{NAME} columns
+can match two different areas when two elections in the same year used the
+same names. In the remaining countries, join on \code{year} and the
+\code{NAME} columns that the polygon file contains.
+
 Requires the \pkg{sf} and \pkg{sfarrow} packages.
 }
 \examples{
 \dontrun{
-# Requires network access, plus the sf and sfarrow packages; polygons are
-# not part of the offline excerpt.
+# Requires network access, as well as the sf and sfarrow packages. Polygons
+# are not part of the excerpt included in the package.
 sage_set_source("gs://sage-archive/parquet")
 is_poly <- sage_polygons("Iceland", years = 2021)
 }
 }
 \seealso{
-\code{\link[=sage_load]{sage_load()}} for the vote data these boundaries join to.
+\code{\link[=sage_load]{sage_load()}} for the results to which these polygons are joined.
 }

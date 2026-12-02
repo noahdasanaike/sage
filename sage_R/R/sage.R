@@ -1,22 +1,27 @@
-#' Small-Area Global Elections (SAGE) Data Retrieval
+#' Retrieve Election Results from the Small-Area Global Elections (SAGE) Archive
 #'
-#' These helpers fetch partitioned Parquet from the SAGE public release
-#' (default: a Google Cloud Storage bucket; override with `sage_set_source()`
-#' or the SAGE_SOURCE environment variable) and let users pull (country, years,
-#' columns) slices without reading the giant per-country RDS files.
+#' The functions in this package retrieve election results from the
+#' Small-Area Global Elections (SAGE) archive, which is published as a Parquet
+#' dataset partitioned by country and year. By default, the package reads the
+#' public release in a Google Cloud Storage bucket. A different source can be
+#' set using \code{sage_set_source()} or the \code{SAGE_SOURCE} environment
+#' variable. Because of the partitioning, a request for one country in a few
+#' years requires reading only the corresponding files, instead of the full
+#' country-level RDS files.
 #'
-#' Remote reads go over plain HTTPS (one partition file at a time, guided by the
-#' `_index.csv` manifest), so the package works with any build of \pkg{arrow} --
-#' it does not require Arrow's S3/GCS cloud filesystem to be compiled in.
+#' Remote files are downloaded over HTTPS, one partition at a time, using the
+#' \code{_index.csv} manifest to locate them. The package therefore works with
+#' any build of \pkg{arrow} and does not require that the S3 or GCS filesystem
+#' of Arrow be compiled in.
 #'
-#' When the source is the public bucket and \pkg{arrow} does have GCS support
-#' compiled in, \code{sage_columns()} reads Parquet schemas through Arrow's
-#' random-access reader instead of downloading whole partitions. That is an
-#' optimization only: it falls back to the HTTPS download path whenever the
-#' cloud filesystem or an individual read is unavailable.
+#' When the source is the public bucket and the installed \pkg{arrow} includes
+#' GCS support, \code{sage_columns()} reads only the schemas of the Parquet
+#' files, using the random-access reader of Arrow, instead of downloading whole
+#' partitions. If the GCS filesystem or an individual read is unavailable, the
+#' function downloads the partitions over HTTPS instead.
 #'
 #' @section Source layout:
-#' The release is a hive-partitioned Parquet dataset:
+#' The release is a Parquet dataset partitioned by country and year:
 #' \preformatted{
 #' <source>/
 #'   country=Afghanistan/year=2014/part-0.parquet
@@ -25,17 +30,19 @@
 #'   ...
 #'   _index.csv
 #' }
-#' so a (country, year) slice is a single partition read.
+#' A request for a single country and year therefore requires reading a single
+#' file.
 #'
 #' @section Offline excerpt:
-#' Every example in this package runs against a small excerpt of the archive
-#' (Iceland and Samoa) shipped under \code{extdata/mini_archive}, so no network
-#' access is required to try the interface:
+#' The package includes a small excerpt of the archive (Iceland and Samoa) in
+#' \code{extdata/mini_archive}. The examples in this documentation use this
+#' excerpt, except those marked as requiring network access, and therefore run
+#' offline:
 #' \preformatted{
 #' sage_set_source(system.file("extdata", "mini_archive", package = "sage"))
 #' }
-#' Point \code{sage_set_source()} back at \code{"gs://sage-archive/parquet"} to
-#' use the full release.
+#' To use the full release, set the source to
+#' \code{"gs://sage-archive/parquet"}.
 #'
 #' @name sage
 #' @importFrom rlang .data
@@ -55,25 +62,26 @@ NULL
 .sage_state$source  <- NULL
 .sage_state$columns <- NULL  # cached union column list (remote sources)
 
-#' Set the source URL or path for the SAGE archive
+#' Set the location of the SAGE archive
 #'
-#' Sets the archive every other function in the package reads from. The setting
-#' is global to the session and persists until it is changed again; unset, the
-#' package falls back to the \code{SAGE_SOURCE} environment variable and then to
+#' Sets the archive from which the other functions in the package read. The
+#' setting applies to the current session and remains in place until it is
+#' changed. If no source has been set, the package uses the
+#' \code{SAGE_SOURCE} environment variable and, if that variable is also unset,
 #' the public bucket.
 #'
-#' @param source A local path or remote URI (e.g., \code{"gs://bucket/path"},
-#'   \code{"https://example.com/sage_parquet"}, or a local directory). A
+#' @param source A local directory or a remote URI, such as
+#'   \code{"gs://bucket/path"} or \code{"https://example.com/sage_parquet"}. A
 #'   trailing slash on a remote URI is ignored.
 #' @return The source, invisibly.
-#' @seealso [sage_load()] to read a slice from the source that is set here.
+#' @seealso [sage_load()], which reads from the source set here.
 #' @examples
-#' # Point the package at the offline excerpt that ships with it.
+#' # Use the excerpt of the archive that is included in the package.
 #' sage_set_source(system.file("extdata", "mini_archive", package = "sage"))
 #' sage_countries()
 #'
 #' \dontrun{
-#' # The full public release (requires network access).
+#' # Use the full public release (requires network access).
 #' sage_set_source("gs://sage-archive/parquet")
 #' }
 #' @export
@@ -224,12 +232,12 @@ sage_set_source <- function(source) {
   if (is.null(fs)) NULL else list(fs = fs, root = root)
 }
 
-#' List countries available in the current source
+#' List the countries in the archive
 #'
-#' Reads the \code{_index.csv} manifest that ships with the archive, so this
-#' costs one small request rather than a scan of the bucket.
+#' Reads the \code{_index.csv} manifest of the archive. The function therefore
+#' requires a single small request instead of a listing of the whole bucket.
 #'
-#' @return A character vector of country names, sorted.
+#' @return A sorted character vector of country names.
 #' @seealso [sage_years()], [sage_load()]
 #' @examples
 #' sage_set_source(system.file("extdata", "mini_archive", package = "sage"))
@@ -247,12 +255,12 @@ sage_countries <- function() {
   .stop_unreadable()
 }
 
-#' List election years available for a country
+#' List the election years available for a country
 #'
-#' @param country Country name (e.g., \code{"Germany"}), as returned by
-#'   [sage_countries()].
-#' @return An integer vector of years, sorted. A country with no partitions in
-#'   the source gives a zero-length vector.
+#' @param country Country name, as returned by [sage_countries()] (for
+#'   instance, \code{"Germany"}).
+#' @return A sorted integer vector of years. For a country that is not in the
+#'   source, the vector has length zero.
 #' @seealso [sage_countries()], [sage_load()]
 #' @examples
 #' sage_set_source(system.file("extdata", "mini_archive", package = "sage"))
@@ -271,17 +279,17 @@ sage_years <- function(country) {
   .stop_unreadable()
 }
 
-#' List the columns available in the dataset
+#' List the columns in the archive
 #'
-#' Not every column is populated for every country; this returns the union of
-#' columns over the largest partition of each of several countries, which is
-#' what surfaces the optional deep-hierarchy columns (\code{NAME4},
-#' \code{NAME5}, ...). The answer is cached for the session, and is discarded
-#' when [sage_set_source()] changes the source.
+#' Not every column is populated for every country. The function returns the
+#' union of the columns of the largest partitions of six countries, which
+#' includes the optional columns of deeper administrative hierarchies
+#' (\code{NAME4}, \code{NAME5}, and so on). The result is cached for the
+#' session and discarded when a new source is set using [sage_set_source()].
 #'
-#' @return A character vector of column names, beginning with \code{"country"}
-#'   and \code{"year"}.
-#' @seealso [sage_load()], whose \code{columns} argument takes these names.
+#' @return A character vector of column names, with \code{"country"} and
+#'   \code{"year"} first.
+#' @seealso [sage_load()], whose \code{columns} argument accepts these names.
 #' @examples
 #' sage_set_source(system.file("extdata", "mini_archive", package = "sage"))
 #' sage_columns()
@@ -309,40 +317,56 @@ sage_columns <- function() {
   out
 }
 
-#' Load a (country, years, columns) slice of SAGE
+#' Load the election results for one country
 #'
-#' Reads only the partitions the request needs, one file per (country, year),
-#' and returns them as a single tibble.
+#' Reads only the partitions required for the request, one file per country
+#' and year, and returns them as a single tibble.
 #'
-#' @param country Single country name; required.
-#' @param years Optional integer vector of years (default: all available).
-#' @param columns Optional character vector of column names (default: all).
-#' @param election_type Optional character filter on \code{election_type}
-#'   (e.g., \code{"Presidential"}).
-#' @param min_match_confidence If non-NULL, restricts to rows whose
-#'   \code{match_confidence} is at least this strict (\code{"high"} keeps only
-#'   high; \code{"medium"} keeps high+medium; etc.).
-#' @param drop_all_na Drop columns that are entirely NA for the slice. The
-#'   union schema carries every column any partition has, so a country slice
-#'   would otherwise show columns that never apply to it.
-#' @return A tibble, with \code{country} and \code{year} as the first two
+#' Since SAGE v2.0, the archive includes regional, local, and upper-house
+#' elections, referendums, and other elections, in addition to national
+#' legislative and presidential elections. All of these elections are returned
+#' by default. Use \code{election_type} to restrict the result to particular
+#' types of election.
+#'
+#' @param country A single country name. Required.
+#' @param years An optional integer vector of years. By default, all available
+#'   years are returned.
+#' @param columns An optional character vector of column names. By default,
+#'   all columns are returned. The \code{country} and \code{year} columns are
+#'   always included.
+#' @param election_type An optional character vector of election types (for
+#'   instance, \code{"Legislative (lower house)"}). Only the rows whose
+#'   \code{election_type} is one of these values are returned.
+#' @param min_match_confidence If not \code{NULL}, the minimum confidence of
+#'   the match between a party and Party Facts that a row must have in order to
+#'   be returned: \code{"high"} returns only high-confidence matches,
+#'   \code{"medium"} returns high and medium, and \code{"low"} returns high,
+#'   medium, and low. Rows with any other value of \code{match_confidence},
+#'   including missing values, are dropped.
+#' @param drop_all_na If \code{TRUE} (the default), drops the columns that are
+#'   entirely missing in the returned rows. Because the schema of the archive
+#'   contains every column of every partition, the result would otherwise
+#'   include columns that do not apply to the country.
+#' @return A tibble, with \code{country} and \code{year} as its first two
 #'   columns.
-#' @seealso [sage_columns()] for the available columns, [sage_polygons()] for
-#'   boundaries.
+#' @seealso [sage_columns()] for the available columns, and [sage_polygons()]
+#'   for the boundaries.
 #' @examples
 #' sage_set_source(system.file("extdata", "mini_archive", package = "sage"))
 #' is_2020 <- sage_load("Iceland", years = 2020)
 #' dim(is_2020)
 #' names(is_2020)
 #'
-#' # Restrict to a few columns; country and year are always kept.
+#' # Restrict the result to two columns. The country and year columns are
+#' # always included.
 #' sage_load("Iceland", years = 2020, columns = c("party", "votes"))
 #'
 #' \dontrun{
-#' # Against the full release (requires network access).
+#' # Using the full release (requires network access).
 #' sage_set_source("gs://sage-archive/parquet")
 #' de_2021 <- sage_load("Germany", years = 2021, columns = c("party", "votes", "NAME3"))
-#' all_de_high <- sage_load("Germany", min_match_confidence = "high")
+#' de_ep <- sage_load("Germany", election_type = "European Parliament")
+#' de_high <- sage_load("Germany", min_match_confidence = "high")
 #' }
 #' @export
 sage_load <- function(country,
@@ -424,20 +448,22 @@ sage_load <- function(country,
   out[, c(front, rest), drop = FALSE]
 }
 
-#' Load the per-candidate vote sidecar
+#' Load the votes received by individual candidates
 #'
-#' Some countries report votes for individual candidates alongside the party
-#' totals in the main release. This reads that sidecar. It is available for
-#' Germany (Erststimme by Wahlkreis) and the Netherlands (preference votes by
-#' stembureau); any other country is an error.
+#' For Germany and the Netherlands, the archive also contains the votes
+#' received by individual candidates, in addition to the party totals in the
+#' main release. For Germany, these are first votes (Erststimmen) by
+#' constituency (Wahlkreis). For the Netherlands, they are preference votes by
+#' polling station (stembureau). For any other country, the function returns
+#' an error.
 #'
-#' @param country Country name; one of \code{"Germany"} or
-#'   \code{"Netherlands"}.
-#' @return A tibble of candidate-level votes.
-#' @seealso [sage_load()] for the main party-level release.
+#' @param country Country name: \code{"Germany"} or \code{"Netherlands"}.
+#' @return A tibble of votes by candidate.
+#' @seealso [sage_load()] for the results by party.
 #' @examples
 #' \dontrun{
-#' # Requires network access; the sidecar is not part of the offline excerpt.
+#' # Requires network access. These files are not part of the excerpt included
+#' # in the package.
 #' sage_set_source("gs://sage-archive/parquet")
 #' de_cand <- sage_preference_votes("Germany")
 #' }
@@ -457,25 +483,32 @@ sage_preference_votes <- function(country) {
   tibble::as_tibble(.read_parquet_any(paste0(base, "/", files[[country]])))
 }
 
-#' Load the polygon set for one country
+#' Load the polygons for one country
 #'
-#' SAGE ships a parallel \code{polygons/} tree (one geoparquet per country)
-#' alongside the main parquet release; the polygons carry only the
-#' \code{NAME}-key + \code{year} + \code{geometry} columns and are
-#' deduplicated to one row per unique polygon. Use this helper when you need
-#' boundaries for choropleth mapping; the main \code{sage_load()} only
-#' returns lat/long.
+#' In addition to the main Parquet release, SAGE publishes a separate
+#' \code{polygons/} directory with one GeoParquet file per country. Each
+#' polygon file contains only the key columns, \code{year}, and
+#' \code{geometry}, with one row per distinct polygon. The function is intended
+#' for mapping. The rows returned by \code{sage_load()} contain the latitude
+#' and longitude of each unit but no boundaries.
+#'
+#' In countries whose rows contain a \code{polygon_id} column (since SAGE
+#' v2.0), join the polygons to the rows returned by \code{sage_load()} on
+#' \code{country}, \code{year}, and \code{polygon_id}. The \code{NAME} columns
+#' can match two different areas when two elections in the same year used the
+#' same names. In the remaining countries, join on \code{year} and the
+#' \code{NAME} columns that the polygon file contains.
 #'
 #' Requires the \pkg{sf} and \pkg{sfarrow} packages.
 #' @param country Country name.
-#' @param years Optional integer vector of years.
-#' @return An \code{sf} data frame, or \code{NULL} invisibly if the source has
-#'   no polygons for the country.
-#' @seealso [sage_load()] for the vote data these boundaries join to.
+#' @param years An optional integer vector of years.
+#' @return An \code{sf} data frame, or \code{NULL} (invisibly) if the source
+#'   contains no polygons for the country.
+#' @seealso [sage_load()] for the results to which these polygons are joined.
 #' @examples
 #' \dontrun{
-#' # Requires network access, plus the sf and sfarrow packages; polygons are
-#' # not part of the offline excerpt.
+#' # Requires network access, as well as the sf and sfarrow packages. Polygons
+#' # are not part of the excerpt included in the package.
 #' sage_set_source("gs://sage-archive/parquet")
 #' is_poly <- sage_polygons("Iceland", years = 2021)
 #' }

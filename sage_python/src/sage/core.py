@@ -1,6 +1,6 @@
-"""Core retrieval functions for SAGE.
+"""Functions that retrieve election results from the SAGE archive.
 
-The SAGE release is shipped as a hive-partitioned Parquet dataset, e.g.:
+The SAGE release is a Parquet dataset partitioned by country and year:
 
     <source>/
       country=Afghanistan/year=2014/part-0.parquet
@@ -9,17 +9,18 @@ The SAGE release is shipped as a hive-partitioned Parquet dataset, e.g.:
       ...
       _index.csv
 
-The ``source`` can be:
+The source can be any of the following:
 
-- a local path: ``"J:/Output_c_parquet"``
-- a Google Cloud Storage URI: ``"gs://sage-archive/parquet"``
-- an S3 URI: ``"s3://sage-archive/parquet"``
-- an HTTPS URL pointing at a GCS/S3 bucket with public anonymous access
+- a local directory, such as ``"path/to/parquet"``;
+- a Google Cloud Storage URI, such as ``"gs://sage-archive/parquet"``;
+- an S3 URI, such as ``"s3://bucket/path"``;
+- an HTTPS URL of a GCS or S3 bucket that allows anonymous public access.
 
-Resolution order:
-    1. value most recently passed to :func:`set_source`
-    2. the ``SAGE_SOURCE`` environment variable
-    3. the local development default ``J:/Output_c_parquet``
+The package determines the source in the following order:
+
+1. the value most recently passed to :func:`set_source`;
+2. the ``SAGE_SOURCE`` environment variable;
+3. the public release, ``"gs://sage-archive/parquet"``.
 """
 from __future__ import annotations
 
@@ -42,13 +43,38 @@ _CONFIDENCE_LEVELS = {
 
 
 def set_source(source: str) -> str:
-    """Override the current SAGE source URI/path."""
+    """Set the location of the SAGE archive.
+
+    The setting applies to the current session and remains in place until it
+    is changed. If no source has been set, the package uses the
+    ``SAGE_SOURCE`` environment variable and, if that variable is also unset,
+    the public release.
+
+    Parameters
+    ----------
+    source : str
+        A local directory or a remote URI, such as
+        ``"gs://sage-archive/parquet"``.
+
+    Returns
+    -------
+    str
+        The source.
+    """
     global _SOURCE
     _SOURCE = source
     return source
 
 
 def get_source() -> str:
+    """Return the location of the SAGE archive that is currently in use.
+
+    Returns
+    -------
+    str
+        The value passed to :func:`set_source`, the ``SAGE_SOURCE``
+        environment variable, or the public release, in that order.
+    """
     if _SOURCE is not None:
         return _SOURCE
     env = os.environ.get("SAGE_SOURCE")
@@ -78,8 +104,10 @@ def _resolve_source():
 
 
 def _open_dataset() -> ds.Dataset:
-    """Whole-release dataset. Its schema is inferred from ONE file, so it does
-    not list columns that only some countries carry; use
+    """Open the whole release as a single dataset.
+
+    Because pyarrow infers the schema from a single file, the schema omits
+    columns that only some countries contain. Use
     :func:`_open_country_dataset` to read data."""
     filesystem, base = _resolve_source()
     return ds.dataset(base, filesystem=filesystem,
@@ -87,13 +115,14 @@ def _open_dataset() -> ds.Dataset:
 
 
 def _open_country_dataset(country: str) -> "ds.Dataset | None":
-    """Dataset over one country's partitions with the union of their schemas.
+    """Open the partitions of one country with the union of their schemas.
 
-    ``ds.dataset()`` infers the schema from the first file it finds
-    (Afghanistan), so columns that Afghanistan lacks (``month``, ``reg``,
-    ``special_type_b``, ``turnout_reg``, ``party_c``, ...) were silently
-    dropped for every country. Here the schema is unified across the
-    country's own files, as the R package does per partition.
+    ``ds.dataset()`` infers the schema from the first file that it finds
+    (Afghanistan). The columns that Afghanistan lacks (``month``, ``reg``,
+    ``special_type_b``, ``turnout_reg``, ``party_c``, and so on) were
+    therefore dropped for every country without warning. This function
+    instead unifies the schema across the files of the country, in the same
+    way that the R package reads each partition separately.
     """
     filesystem, base = _resolve_source()
     root = f"{base.rstrip('/')}/country={country}"
@@ -119,9 +148,11 @@ def _open_country_dataset(country: str) -> "ds.Dataset | None":
 
 
 def _read_index() -> "pd.DataFrame | None":
-    """Read the lightweight `_index.csv` partition list shipped with the
-    release. Avoids walking every partition over the network just to list
-    countries/years. Returns None if the index isn't reachable."""
+    """Read the ``_index.csv`` list of partitions included in the release.
+
+    Reading the index avoids listing every partition over the network in
+    order to obtain the countries and years. Returns ``None`` if the index
+    cannot be reached."""
     import time
     src = get_source()
     if src.startswith("gs://"):
@@ -144,7 +175,17 @@ def _read_index() -> "pd.DataFrame | None":
 
 
 def sage_countries() -> list[str]:
-    """Return the sorted list of countries available in the current source."""
+    """List the countries in the archive.
+
+    The function reads the ``_index.csv`` manifest of the archive and
+    therefore requires a single small request instead of a listing of the
+    whole bucket.
+
+    Returns
+    -------
+    list of str
+        The sorted country names.
+    """
     idx = _read_index()
     if idx is not None and "country" in idx.columns:
         return sorted(set(idx["country"].astype(str)))
@@ -154,7 +195,20 @@ def sage_countries() -> list[str]:
 
 
 def sage_years(country: str) -> list[int]:
-    """Return the sorted list of election years for the named country."""
+    """List the election years available for a country.
+
+    Parameters
+    ----------
+    country : str
+        Country name, as returned by :func:`sage_countries` (for instance,
+        ``"Germany"``).
+
+    Returns
+    -------
+    list of int
+        The sorted years. For a country that is not in the source, the list
+        is empty.
+    """
     idx = _read_index()
     if idx is not None and {"country", "year"}.issubset(idx.columns):
         sub = idx[idx["country"] == country]
@@ -165,10 +219,21 @@ def sage_years(country: str) -> list[int]:
 
 
 def sage_columns(country: Optional[str] = None) -> list[str]:
-    """Return column names (including the partition columns ``country`` and
-    ``year``). With ``country``, the union over that country's files; without
-    it, the columns of the whole-release schema, which pyarrow infers from a
-    single file and so may omit columns only some countries carry."""
+    """List the columns in the archive.
+
+    Parameters
+    ----------
+    country : str, optional
+        If given, the function returns the union of the columns in the files
+        of that country. Otherwise, it returns the columns of the schema of the
+        whole release. Because pyarrow infers that schema from a single file,
+        it can omit columns that only some countries contain.
+
+    Returns
+    -------
+    list of str
+        The column names, including ``country`` and ``year``.
+    """
     if country is not None:
         d = _open_country_dataset(country)
         if d is None:
@@ -187,26 +252,46 @@ def sage_load(
     min_match_confidence: Optional[str] = None,
     drop_all_na: bool = True,
 ) -> pd.DataFrame:
-    """Load a (country, years, columns) slice of SAGE as a pandas DataFrame.
+    """Load the election results for one country.
+
+    The function reads only the partitions required for the request, one
+    file per country and year. Since SAGE v2.0, the archive includes
+    regional, local, and upper-house elections, referendums, and other
+    elections, in addition to national legislative and presidential
+    elections. All of these elections are returned by default. Use
+    ``election_type`` to restrict the result to particular types of election.
 
     Parameters
     ----------
     country : str
-        Single country name (e.g., ``"Germany"``).
+        A single country name (for instance, ``"Germany"``).
     years : iterable of int, optional
-        Filter by election year. ``None`` keeps all years.
+        The election years to return. By default, all years are returned.
     columns : sequence of str, optional
-        Subset of columns to return. ``None`` returns all columns.
-        ``country`` and ``year`` are always included.
+        The columns to return. By default, all columns are returned. The
+        ``country`` and ``year`` columns are always included, and a name that
+        the country does not contain raises a ``KeyError``.
     election_type : str or iterable of str, optional
-        Filter on the ``election_type`` column.
+        One or more election types (for instance,
+        ``"Legislative (lower house)"``). Only the rows whose
+        ``election_type`` is one of these values are returned.
     min_match_confidence : {"high", "medium", "low"}, optional
-        Restrict to rows whose ``match_confidence`` is at least this strict.
+        The minimum confidence of the match between a party and Party Facts
+        that a row must have in order to be returned: ``"high"`` returns only
+        high-confidence matches, ``"medium"`` returns high and medium, and
+        ``"low"`` returns high, medium, and low. Rows with any other value of
+        ``match_confidence``, including missing values, are dropped.
     drop_all_na : bool, default True
-        Drop columns that are entirely NA for this slice (for example
-        ``month`` when only the main election's years are selected). The
-        schema is the union of the country's own files, so set this to
-        ``False`` to keep every column the country carries.
+        If ``True``, drops the columns that are entirely missing in the
+        returned rows (for instance, ``month`` when only years with a single
+        election are selected). Because the schema is the union of the columns
+        in the files of the country, set this argument to ``False`` in order
+        to retain every column of the country.
+
+    Returns
+    -------
+    pandas.DataFrame
+        The results, with ``country`` and ``year`` as the first two columns.
     """
     if not isinstance(country, str):
         raise TypeError("country must be a single string")
@@ -259,15 +344,32 @@ _PREFERENCE_VOTES = {
 
 
 def sage_preference_votes(country: str) -> pd.DataFrame:
-    """Load the per-candidate vote sidecar for countries with open lists or
-    candidate-level reporting (Germany Erststimme, Netherlands Tweede Kamer).
+    """Load the votes received by individual candidates.
 
-    Returns a pandas DataFrame; raises KeyError if no sidecar exists for
-    ``country``.
+    For Germany and the Netherlands, the archive also contains the votes
+    received by individual candidates, in addition to the party totals in the
+    main release. For Germany, these are first votes (Erststimmen) by
+    constituency (Wahlkreis). For the Netherlands, they are preference votes
+    in elections to the Tweede Kamer by polling station (stembureau).
+
+    Parameters
+    ----------
+    country : str
+        ``"Germany"`` or ``"Netherlands"``.
+
+    Returns
+    -------
+    pandas.DataFrame
+        The votes by candidate.
+
+    Raises
+    ------
+    KeyError
+        If the archive contains no candidate votes for ``country``.
     """
     if country not in _PREFERENCE_VOTES:
         raise KeyError(
-            f"no preference-vote sidecar for {country!r}; "
+            f"no candidate votes for {country!r}; "
             f"available: {sorted(_PREFERENCE_VOTES)}"
         )
     fname = _PREFERENCE_VOTES[country]
@@ -283,15 +385,37 @@ def sage_preference_votes(country: str) -> pd.DataFrame:
 
 
 def sage_polygons(country: str, years: Optional[Iterable[int]] = None):
-    """Load the polygon set for one country as a GeoDataFrame.
+    """Load the polygons for one country as a GeoDataFrame.
 
-    SAGE ships a parallel ``polygons/`` tree (one geoparquet per country)
-    alongside the main parquet release; the polygons carry only the
-    ``NAME``-key + ``year`` + ``geometry`` columns and are deduplicated to
-    one row per unique polygon. Use this when you need boundaries for
-    choropleth mapping; the main :func:`sage_load` only returns lat/long.
+    In addition to the main Parquet release, SAGE publishes a separate
+    ``polygons/`` directory with one GeoParquet file per country. Each
+    polygon file contains only the key columns, ``year``, and ``geometry``,
+    with one row per distinct polygon. The function is intended for mapping.
+    The rows returned by :func:`sage_load` contain the latitude and longitude
+    of each unit but no boundaries.
 
-    Requires :mod:`geopandas` (install with ``pip install sage-elections[geo]``).
+    In countries whose rows contain a ``polygon_id`` column (since SAGE
+    v2.0), join the polygons to the rows returned by :func:`sage_load` on
+    ``country``, ``year``, and ``polygon_id``. The ``NAME`` columns can match
+    two different areas when two elections in the same year used the same
+    names. In the remaining countries, join on ``year`` and the ``NAME``
+    columns that the polygon file contains.
+
+    Requires :mod:`geopandas`, which is installed with
+    ``pip install sage-elections[geo]``.
+
+    Parameters
+    ----------
+    country : str
+        Country name.
+    years : iterable of int, optional
+        The years to return. By default, all years are returned.
+
+    Returns
+    -------
+    geopandas.GeoDataFrame or None
+        The polygons, or ``None`` if the source contains no polygons for the
+        country.
     """
     try:
         import geopandas as gpd

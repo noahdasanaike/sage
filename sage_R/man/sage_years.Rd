@@ -2,20 +2,20 @@
 % Please edit documentation in R/sage.R
 \name{sage_years}
 \alias{sage_years}
-\title{List election years available for a country}
+\title{List the election years available for a country}
 \usage{
 sage_years(country)
 }
 \arguments{
-\item{country}{Country name (e.g., \code{"Germany"}), as returned by
-\code{\link[=sage_countries]{sage_countries()}}.}
+\item{country}{Country name, as returned by \code{\link[=sage_countries]{sage_countries()}} (for
+instance, \code{"Germany"}).}
 }
 \value{
-An integer vector of years, sorted. A country with no partitions in
-the source gives a zero-length vector.
+A sorted integer vector of years. For a country that is not in the
+source, the vector has length zero.
 }
 \description{
-List election years available for a country
+List the election years available for a country
 }
 \examples{
 sage_set_source(system.file("extdata", "mini_archive", package = "sage"))

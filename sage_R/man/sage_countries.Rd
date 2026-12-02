@@ -2,16 +2,16 @@
 % Please edit documentation in R/sage.R
 \name{sage_countries}
 \alias{sage_countries}
-\title{List countries available in the current source}
+\title{List the countries in the archive}
 \usage{
 sage_countries()
 }
 \value{
-A character vector of country names, sorted.
+A sorted character vector of country names.
 }
 \description{
-Reads the \code{_index.csv} manifest that ships with the archive, so this
-costs one small request rather than a scan of the bucket.
+Reads the \code{_index.csv} manifest of the archive. The function therefore
+requires a single small request instead of a listing of the whole bucket.
 }
 \examples{
 sage_set_source(system.file("extdata", "mini_archive", package = "sage"))

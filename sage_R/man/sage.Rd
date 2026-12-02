@@ -2,27 +2,32 @@
 % Please edit documentation in R/sage.R
 \name{sage}
 \alias{sage}
-\title{Small-Area Global Elections (SAGE) Data Retrieval}
+\title{Retrieve Election Results from the Small-Area Global Elections (SAGE) Archive}
 \description{
-These helpers fetch partitioned Parquet from the SAGE public release
-(default: a Google Cloud Storage bucket; override with \code{sage_set_source()}
-or the SAGE_SOURCE environment variable) and let users pull (country, years,
-columns) slices without reading the giant per-country RDS files.
+The functions in this package retrieve election results from the
+Small-Area Global Elections (SAGE) archive, which is published as a Parquet
+dataset partitioned by country and year. By default, the package reads the
+public release in a Google Cloud Storage bucket. A different source can be
+set using \code{sage_set_source()} or the \code{SAGE_SOURCE} environment
+variable. Because of the partitioning, a request for one country in a few
+years requires reading only the corresponding files, instead of the full
+country-level RDS files.
 }
 \details{
-Remote reads go over plain HTTPS (one partition file at a time, guided by the
-\verb{_index.csv} manifest), so the package works with any build of \pkg{arrow} --
-it does not require Arrow's S3/GCS cloud filesystem to be compiled in.
+Remote files are downloaded over HTTPS, one partition at a time, using the
+\code{_index.csv} manifest to locate them. The package therefore works with
+any build of \pkg{arrow} and does not require that the S3 or GCS filesystem
+of Arrow be compiled in.
 
-When the source is the public bucket and \pkg{arrow} does have GCS support
-compiled in, \code{sage_columns()} reads Parquet schemas through Arrow's
-random-access reader instead of downloading whole partitions. That is an
-optimization only: it falls back to the HTTPS download path whenever the
-cloud filesystem or an individual read is unavailable.
+When the source is the public bucket and the installed \pkg{arrow} includes
+GCS support, \code{sage_columns()} reads only the schemas of the Parquet
+files, using the random-access reader of Arrow, instead of downloading whole
+partitions. If the GCS filesystem or an individual read is unavailable, the
+function downloads the partitions over HTTPS instead.
 }
 \section{Source layout}{
 
-The release is a hive-partitioned Parquet dataset:
+The release is a Parquet dataset partitioned by country and year:
 \preformatted{
 <source>/
   country=Afghanistan/year=2014/part-0.parquet
@@ -31,18 +36,20 @@ The release is a hive-partitioned Parquet dataset:
   ...
   _index.csv
 }
-so a (country, year) slice is a single partition read.
+A request for a single country and year therefore requires reading a single
+file.
 }
 
 \section{Offline excerpt}{
 
-Every example in this package runs against a small excerpt of the archive
-(Iceland and Samoa) shipped under \code{extdata/mini_archive}, so no network
-access is required to try the interface:
+The package includes a small excerpt of the archive (Iceland and Samoa) in
+\code{extdata/mini_archive}. The examples in this documentation use this
+excerpt, except those marked as requiring network access, and therefore run
+offline:
 \preformatted{
 sage_set_source(system.file("extdata", "mini_archive", package = "sage"))
 }
-Point \code{sage_set_source()} back at \code{"gs://sage-archive/parquet"} to
-use the full release.
+To use the full release, set the source to
+\code{"gs://sage-archive/parquet"}.
 }
 

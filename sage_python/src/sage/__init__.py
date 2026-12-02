@@ -1,4 +1,4 @@
-"""Retrieval helpers for the Small-Area Global Elections (SAGE) archive."""
+"""Retrieve election results from the Small-Area Global Elections (SAGE) archive."""
 from .core import (
     sage_load,
     sage_polygons,
@@ -20,4 +20,4 @@ __all__ = [
     "set_source",
     "get_source",
 ]
-__version__ = "0.1.0"
+__version__ = "0.2.0"

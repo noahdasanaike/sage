@@ -2,30 +2,32 @@
 % Please edit documentation in R/sage.R
 \name{sage_preference_votes}
 \alias{sage_preference_votes}
-\title{Load the per-candidate vote sidecar}
+\title{Load the votes received by individual candidates}
 \usage{
 sage_preference_votes(country)
 }
 \arguments{
-\item{country}{Country name; one of \code{"Germany"} or
-\code{"Netherlands"}.}
+\item{country}{Country name: \code{"Germany"} or \code{"Netherlands"}.}
 }
 \value{
-A tibble of candidate-level votes.
+A tibble of votes by candidate.
 }
 \description{
-Some countries report votes for individual candidates alongside the party
-totals in the main release. This reads that sidecar. It is available for
-Germany (Erststimme by Wahlkreis) and the Netherlands (preference votes by
-stembureau); any other country is an error.
+For Germany and the Netherlands, the archive also contains the votes
+received by individual candidates, in addition to the party totals in the
+main release. For Germany, these are first votes (Erststimmen) by
+constituency (Wahlkreis). For the Netherlands, they are preference votes by
+polling station (stembureau). For any other country, the function returns
+an error.
 }
 \examples{
 \dontrun{
-# Requires network access; the sidecar is not part of the offline excerpt.
+# Requires network access. These files are not part of the excerpt included
+# in the package.
 sage_set_source("gs://sage-archive/parquet")
 de_cand <- sage_preference_votes("Germany")
 }
 }
 \seealso{
-\code{\link[=sage_load]{sage_load()}} for the main party-level release.
+\code{\link[=sage_load]{sage_load()}} for the results by party.
 }
