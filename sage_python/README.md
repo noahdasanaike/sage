@@ -59,6 +59,12 @@ elections by default. To restrict the result to particular types of election,
 set the `election_type` argument, for instance
 `election_type="Legislative (lower house)"`.
 
+Code written for earlier versions that adds up votes by country and year
+without filtering on `election_type` will now combine different elections. The
+`special_type` and `round` columns separate contests within an election type,
+such as the two ballots of a mixed system or the two rounds of a presidential
+election.
+
 ## Polygons
 
 `sage_polygons()` returns the polygons for one country as a

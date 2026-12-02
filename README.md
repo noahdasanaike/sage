@@ -7,7 +7,9 @@
 
 Granular, geocoded, and standardized electoral returns for **134 countries**, covering more than 2,400 country-elections from 1948 to 2026. Each row is a (country, electoral unit, year, election type, party-or-candidate) tuple.
 
-The [project website](https://noahdasanaike.github.io/sage.html) has per-country downloads and an interactive map; the complete release is hosted at <https://storage.googleapis.com/sage-archive/> with anonymous read access. The R and Python packages load any set of countries, years, and columns. The [build log](https://noahdasanaike.github.io/posts/building-sage.html) records, country by country, when I assembled each part of the dataset. 
+> **Note for users of earlier versions.** Version 2.0 added regional, local, upper-house, referendum and other elections to the main data. A country and year can therefore hold several contests, and `sage_load()` returns all of them unless you set `election_type`. Code that adds up votes by country and year without filtering on `election_type` will now combine different elections. To keep one kind of election, filter on it, for example `sage_load("Germany", years = 2021, election_type = "Legislative (lower house)")`. The `special_type` and `round` columns separate contests within an election type, such as the two ballots of a mixed system or the two rounds of a presidential election.
+
+The [project website](https://sage-elections.com/) has per-country downloads and an interactive map; the complete release is hosted at <https://storage.googleapis.com/sage-archive/> with anonymous read access. The R and Python packages load any set of countries, years, and columns. The [build log](https://noahdasanaike.github.io/posts/building-sage.html) records, country by country, when I assembled each part of the dataset. 
 
 ---
 
