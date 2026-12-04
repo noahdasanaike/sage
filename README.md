@@ -2,7 +2,7 @@
 
 # Small-Area Global Elections (SAGE) Dataset
 
-[![Version](https://img.shields.io/badge/version-2.0-blue.svg)](https://github.com/noahdasanaike/sage)
+[![Version](https://img.shields.io/badge/version-2.0.1-blue.svg)](https://github.com/noahdasanaike/sage)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](https://opensource.org/licenses/MIT)
 
 SAGE contains granular, geocoded, and standardized electoral returns for **134 countries** and more than 2,400 country-elections from 1948 to 2026. Each row of the data corresponds to a single combination of country, electoral unit, year, election type, and party or candidate.
@@ -191,6 +191,13 @@ The full definitions of each column and the notes for each country are in the co
 
 ## Change Log
 
+#### v2.0.1 (December 4th, 2026)
+- Located on municipality polygons the elections that had no geometry in sixteen European countries: Romania, Sweden, Hungary, Malta, Poland, Lithuania, Denmark, Greece, Serbia, Bosnia and Herzegovina, Spain, Austria, Albania, North Macedonia, Italy, and Iceland. About 2.47 billion votes that had no location are now located, including the Italian elections of 1948-1990 and the Spanish elections of 1982-2003.
+- Placed each election at a single geometry level. An election keeps its polling-station geometry only if that geometry covers at least 90% of the votes cast in ordinary units (abroad, postal, early, and similar units are left out of that share). Otherwise the whole election moves to the municipality polygons. Under this rule, 48 elections in eight countries moved to municipality polygons.
+- Added the Spanish general election of November 29th, 2026. These data are the Interior Ministry's **provisional** count at the **municipality level**, without the votes cast abroad. I will rebuild this election at the polling-table level once the Ministry publishes the polling-table files.
+- Set to Missing the 2.9% of rows in the first round of the 2020 French municipal elections that were on commune polygons, so that the election is at the polling-station level only.
+- Fixed the coverage table, which had counted a unit as located only if the unit had a point. A unit with a polygon now also counts as located.
+
 #### v2.0 (December 1st, 2026)
 - Added every other election that was held in a country and year covered by SAGE and that could be placed at the polling station or a similar unit. The added elections comprise 6,723 elections in 95 countries and about 251 million rows. These elections include regional, local, and upper-house elections, referendums, by-elections, and primaries. The added elections are part of the main data and are returned by `sage_load()` by default.
 - Added a `polygon_id` column, which is the key to the polygon file of each country. Because two elections can share names that refer to different areas, polygons should be joined on `polygon_id` instead of the name columns.
@@ -217,7 +224,7 @@ The full list of changes in this version and in each earlier version, country by
 | Argentina | 2011 to 2025 | >= 2023 | Legislative, Mercosur Parliament, Presidential, Primary | Polling Station | 100,000 | ✅ | | .98 |
 | Armenia | 2012 to 2026 | All | Legislative, Presidential, Referendum | Polling Station | 2,000 | ✅ | | .999 |
 | Australia   | 2004 to 2025 | All | Legislative, Referendum | Polling Station | 8,000 | ✅ | | 1 |
-| Austria | 1999 to 2024 | >= 2002 | European Parliament, Legislative, Popular initiative, Presidential, Referendum | Municipality (gemeinde) |2,000 |  ✅ | | 1 |
+| Austria | 1999 to 2024 | All | European Parliament, Legislative, Popular initiative, Presidential, Referendum | Municipality (gemeinde) |2,000 |  ✅ | | 1 |
 | Bangladesh | 2018, 2024, 2026 | All | Legislative | Polling Station | 42,000 | ✅ |  | .921 |
 | Barbados | 2022, 2026 | All | Legislative | Polling Division (2022), Constituency (2026) | 313 (2022), 30 (2026) | ✅ |  | 1 |
 | Belgium | 2014, 2019, 2024 | All | European Parliament, Legislative | Municipality (gemeente) | 590 | ✅ | | 1 |
@@ -239,7 +246,7 @@ The full list of changes in this version and in each earlier version, country by
 | Cyprus | 2001 to 2026 | All | European Parliament, Legislative, Presidential | Polling Station | 1,000 (geocode leve: 400) | ✅ | | 1 |
 | Czechia | 2002 to 2025 | All | European Parliament, Legislative, Presidential, Referendum | Election Precinct (okrsek) | 14,800 | ✅ | | .989 |
 | Democratic Republic of the Congo | 2023 | All | Presidential | Polling Station | 20,000 | ✅ | | 1 |
-| Denmark | 1979 to 2026 | 1979 to 1984, 1987, 1988, 1990, 1994, 1998, 2001, 2005, 2007, 2011, 2015 to 2022, 2026 | European Parliament, Legislative, Referendum | Polling Station | 1,300 |  ✅ || 1 |
+| Denmark | 1979 to 2026 | All | European Parliament, Legislative, Referendum | Polling Station | 1,300 |  ✅ || 1 |
 | Dominica | 2014, 2016, 2019, 2021, 2022 | != 2016 | Legislative | Polling Station  |230 |  ✅ | | .986 |
 | Dominican Republic | 2000 to 2024 | !(2000, 2010, 2016) | Legislative, Presidential | Polling Station |12,000 | ✅ | | .995 |
 | Ecuador | 2002 to 2025 | !(2007, 2018, 2024) | Andean Parliament, Constituent Assembly, Council of Citizen Participation, Legislative, Presidential, Referendum | Parish |1,220 | ✅ | | 1 |
@@ -260,7 +267,7 @@ The full list of changes in this version and in each earlier version, country by
 | Guyana | 2015, 2025 | All | Legislative | Polling Station | 2,000 |  ✅ | | .999 |
 | Honduras | 2021 | All | Legislative, Presidential | Polling Station | 18,300 (geocode level: 5,700)| ✅ | | 1 |
 | Hong Kong | 2016, 2018, 2021 | All | Legislative | Polling Station | (2021: 650, 2016: 100) | ✅ | | 1 |
-| Hungary | 2002 to 2026 | >= 2003 | European Parliament, Legislative, Referendum | Polling Station | 10,000 | ✅ | | .999 |
+| Hungary | 2002 to 2026 | All | European Parliament, Legislative, Referendum | Polling Station | 10,000 | ✅ | | .999 |
 | Iceland | 1952 to 2024 | 1959 to 1967, 1971 to 1979, 1983, 1987, 1991, 1995, 1999 to 2024 | Legislative, Presidential, Referendum | Parliamentary Constituency | (8 < 2003, 6  >= 2003) | ✅ | | 1 |
 | India | 2019, 2024 | All | Legislative | Polling Station  | 1,020,000 | ✅ | | .944 |
 | Indonesia | 2019 | All | Legislative, Presidential | Polling Station | 800,000 (geocode level: 80,000) | ✅ | | .997 |
@@ -269,7 +276,7 @@ The full list of changes in this version and in each earlier version, country by
 | Ireland | 2002 to 2025 | >= 2016 | Legislative, Presidential, Referendum | Parliamentary Constituency | 40 | ✅ | | 1 |
 | Isle of Man | 2016, 2021, 2026 | All | Legislative | Constituency | 12 | ✅ |  | 1 |
 | Israel | 2006 to 2022 | 2020, 2021 | Legislative | Polling Station | 11,000 | ✅ | | 1 |
-| Italy | 1948 to 2022 | >= 1992 | European Parliament, Legislative, Referendum | Municipality (commune) | 8,000 | ✅ | | .96 |
+| Italy | 1948 to 2022 | All | European Parliament, Legislative, Referendum | Municipality (commune) | 8,000 | ✅ | | .96 |
 | Ivory Coast | 2025 | All | Legislative, Presidential | Constituency | 200 | ✅ | | 1 |
 | Jamaica | 2007 to 2025 | 2007, 2011, 2016, 2020, 2025 | Legislative | Polling Station | 6,800 | ✅ |  | .938 |
 | Japan | 2009 to 2026 | All | Legislative | Municipality (市区町村) | 2,000 | ✅ | | 1 |
@@ -281,7 +288,7 @@ The full list of changes in this version and in each earlier version, country by
 | Lesotho | 2017, 2022 | All | Legislative | Parliamentary Constituency | 80 (geocode level: 10) | ✅ | | 1 |
 | Liberia | 2011 to 2023 | All | Legislative, Presidential | Polling Station | 5,200 | ✅ | | 1 |
 | Liechtenstein | 2001 to 2025 | All | Legislative, Referendum | Municipality | 11 | ✅ | | 1 |
-| Lithuania | 2016 to 2024 | !(2017, 2018, 2023) | European Parliament, Legislative, Presidential, Referendum | Precinct (apylinkės) | 2,000 | ✅ | | 1 |
+| Lithuania | 2016 to 2024 | !(2017, 2018) | European Parliament, Legislative, Presidential, Referendum | Precinct (apylinkės) | 2,000 | ✅ | | 1 |
 | Luxembourg | 2004 to 2023 | All | European Parliament, Legislative, Referendum | Municipality (commune) | 108 | ✅ |  | 1 |
 | Madagascar | 2018, 2023, 2024 | All | Legislative, Presidential | Polling Station | 25,000 | ✅ | | .997 |
 | Malawi | 2019, 2020, 2025 | All | Legislative, Presidential | Polling Station | 13,000 | ✅ |  | .980 |
@@ -302,7 +309,7 @@ The full list of changes in this version and in each earlier version, country by
 | New Zealand | 1996 to 2023 | All | Legislative, Referendum | Polling Station | 5,500 | ✅ |  | .834 |
 | Nicaragua | 2001 | All | Presidential | Polling Station | 9,500 | ✅ | | 1 |
 | Nigeria | 2019 | All | Legislative | Parliamentary Constituency | 350 | ✅ | | 1 |
-| North Macedonia | 2016, 2018, 2020, 2024 | != 2018 | Legislative, Presidential, Referendum | Polling Station | 3,500 | ✅ | | .999 |
+| North Macedonia | 2016, 2018, 2020, 2024 | All | Legislative, Presidential, Referendum | Polling Station | 3,500 | ✅ | | .999 |
 | Norway | 2001 to 2025 | All | Legislative, Sami Parliament | Municipality (<= 2013), Electoral District (>= 2017) | 650 (<= 2013), 1,250 (>= 2017) | ✅ | | .993 |
 | Pakistan | 2018 | All | Legislative | Polling Station | 72,000 (geocode level: 250) | ✅ | Colin Cookman | .673 |
 | Palestine | 2006 | All | Legislative | Polling Station | 1,000 | ✅ | | .956 |
@@ -311,14 +318,14 @@ The full list of changes in this version and in each earlier version, country by
 | Paraguay | 2003, 2008, 2013, 2018 | All | Legislative, Mercosur Parliament, Presidential | Polling Station | 17,000 | ✅ | | .999 |
 | Peru | 2006 to 2026 | 2021, 2026 | Andean Parliament, Legislative, Presidential, Referendum | Polling Station | 150,000 (<= 2016), 83,000 (2021) | ✅ | | 1 |
 | Philippines | 2022, 2025 | All | Legislative, Presidential, Vice Presidential | Polling Station | 104,000 (geocode level: 50,000) | ✅ | | 1 |
-| Poland | 1990 to 2025 | !(1996, 2003) | European Parliament, Legislative, Presidential, Referendum | Polling Station | 27,000 | ✅ | | .999 |
+| Poland | 1990 to 2025 | All | European Parliament, Legislative, Presidential, Referendum | Polling Station | 27,000 | ✅ | | .999 |
 | Portugal | 1976 to 2026 | All | European Parliament, Legislative, Presidential, Referendum | Parish | 4,000 | ✅ | | .997 (>= 2009), .950 (< 2009) |
-| Romania | 2014 to 2025 | != 2016 | European Parliament, Legislative, Presidential, Referendum | Polling Station | 18,500 | ✅ | | 1 |
+| Romania | 2014 to 2025 | All | European Parliament, Legislative, Presidential, Referendum | Polling Station | 18,500 | ✅ | | 1 |
 | Russia | 2000 to 2024 | 2012, 2016, 2018, 2021, 2024 | Legislative, Presidential, Referendum | Polling Station | 95,000 |✅ |  | 1 (2012), .893 (2016, 2018) |
 | Saint Lucia | 2021, 2025 | All | Legislative | Polling District | 110 | ✅ |  | 1 |
 | Samoa | 2025 | All | Legislative | Constituency | 50 | ✅ | | 1 |
 | Senegal | 2024 | All | Legislative | Polling Station | 10,000 (incomplete data) | ⚠️ |  | .996 |
-| Serbia | 2000 to 2022 | 2017 | Legislative, Presidential, Referendum | Polling Station | 8,000 | ✅ | | .987 |
+| Serbia | 2000 to 2022 | All | Legislative, Presidential, Referendum | Polling Station | 8,000 | ✅ | | .987 |
 | Seychelles | 2020, 2025 | All | Legislative, Presidential | District | 26 | ✅ |  | .962 |
 | Singapore | 2020, 2025 | All | Legislative | Constituency | 31 | ✅ | | 1 |
 | Slovakia | 2002 to 2024 | All | European Parliament, Legislative, Presidential, Referendum | Polling Station | 6,000 (geocode level: 1,500) | ✅ | | 1 |
@@ -326,10 +333,10 @@ The full list of changes in this version and in each earlier version, country by
 | Solomon Islands | 2006 to 2019 | All | Legislative | Parliamentary Constituency | 50 |✅ | Wood (2019) | 1 |
 | South Africa | 2004, 2009, 2014, 2019, 2024 | All | Legislative | Voting Districts | 20,000 | ✅ | | 1 |
 | South Korea | 2002 to 2025 | 2007, 2008, 2012, 2013, 2016, 2017, 2020, 2022, 2024, 2025 | Legislative, Presidential | Polling Station | 13,000 to 34,000 | ✅ | | .99 |
-| Spain | 1982 to 2023 | >= 2004 | European Parliament, Legislative, Referendum | Polling Station | 36,000 | ✅ | | .998 |
+| Spain | 1982 to 2026 | All | European Parliament, Legislative, Referendum | Polling Station | 36,000 | ✅ | | .998 |
 | Sri Lanka | 2020, 2024 | All | Legislative, Presidential | Polling Division | 160 | ✅ |  | .844 |
 | Suriname | 2025 | All | Legislative | Polling Station | 430 | ✅ | | 1 |
-| Sweden | 2002 to 2026 | 2006, 2010 to 2026 | European Parliament, Legislative, Referendum | Electoral District | 6,200 | ✅ |  | .998 |
+| Sweden | 2002 to 2026 | All | European Parliament, Legislative, Referendum | Electoral District | 6,200 | ✅ |  | .998 |
 | Switzerland | 1971 to 2023 | All | Legislative, Referendum | Municipality | 2,400 | ✅ | | 1 |
 | Taiwan | 1995 to 2024 | >= 2020 | Legislative, National Assembly, Presidential, Referendum | Polling Station | 15,000 | ✅ | | .989 |
 | Thailand | 2023, 2026 | All | Legislative | Parliamentary Constituency | 400 | ✅ | | 1 |
@@ -356,13 +363,13 @@ The full list of changes in this version and in each earlier version, country by
 
 | Country      | Years |  Polygon Years | Election Types | Smallest Physical Unit (Data) | Units per Year (approximate average) | Projected to Formal Boundary | Progress | Additional Source | Geographic Coverage (non-missing years) |
 | :---        |    :----:   |          :---: |  :---: |:---: | :---:| :---: | :---: | :---: | ---:|
-| Albania | 2023, 2024, 2025 | None | Local (mayor, municipal council) | Polling Station | 1,900 |  | ✅ | |  |
+| Albania | 2023, 2024, 2025 | All | Local (mayor, municipal council) | Polling Station | 1,900 |  | ✅ | |  |
 | Argentina | 2011 to 2023 | >= 2023 | Local (commune board, mayor, municipal council), Regional (governor, parliament, parliament (upper house)) | Polling Station | 49,000 |  | ✅ | | .399 |
 | Armenia | 2012 to 2026 | !(2012, 2020, 2024) | Local (mayor, municipal council) | Polling Station | 600 |  | ✅ | | .490 |
 | Belgium | 2014, 2018, 2019, 2024 | All | Local (district council, municipal council, ocmw council), Regional (parliament) | Municipality (gemeente) | 590 |  | ✅ | | 1 |
 | Belize | 2021, 2023, 2024, 2025 | !(2023, 2025) | Local (mayor, municipal council, village council) | Constituency | 44 |  | ✅ | | 1 |
 | Bolivia | 2021 | All | Local (mayor, municipal council), Regional (corregidor, departmental assembly, governor, provincial development executive, regional assembly, regional executive, sub-governor) | Polling Station | 83,000 |  | ✅ | | .977 |
-| Bosnia and Herzegovina | 2018, 2019, 2020, 2021, 2022 | 2021 | Local (mayor, municipal council), Regional (governor, parliament) | Polling Station | 6,600 |  | ✅ | | .644 |
+| Bosnia and Herzegovina | 2018, 2019, 2020, 2021, 2022 | All | Local (mayor, municipal council), Regional (governor, parliament) | Polling Station | 6,600 |  | ✅ | | .644 |
 | Botswana | 2014, 2019 | None | Local (municipal council) | Parliamentary Constituency | 490 |  | ✅ | |  |
 | Brazil | 1998 to 2026 | !(2013, 2015) | Local (mayor, municipal council), Regional (governor, parliament) | Polling Station | 37,000 |  | ✅ | | .980 |
 | Bulgaria | 2013 to 2026 | All | Local (district mayor, mayor, municipal council, village mayor) | Polling Station | 2,800 |  | ✅ | | .956 |
@@ -373,7 +380,7 @@ The full list of changes in this version and in each earlier version, country by
 | Croatia | 2013, 2017, 2021, 2025 | All | Local (county assembly, deputy mayor, governor, mayor, municipal council, vice governor) | Polling Station | 28,000| ✅ |  ✅ | | .999 |
 | Cyprus | 2011, 2016, 2019, 2020, 2024 | !(2019, 2020) | Local (community council, community leader, deputy mayor, district self-government president, mayor, municipal council) | Polling Station | 520 |  | ✅ | | .656 |
 | Czechia | 2002 to 2025 | All | Local (city district council, municipal council), Regional (regional council) | Election Precinct (okrsek) | 3,800 |  | ✅ | | 1 |
-| Denmark | 1989 to 2025 | >= 2017 | Local (municipal council), Regional (county council, regional council) | Polling Station | 17,150| ✅ |  ✅ | | .987 |
+| Denmark | 1989 to 2025 | All | Local (municipal council), Regional (county council, regional council) | Polling Station | 17,150| ✅ |  ✅ | | .987 |
 | Dominica | 2014, 2015, 2016 | None | Local (village council) | Polling Station | 4 |  | ✅ | |  |
 | Dominican Republic | 2016 | None | Local (municipal corporation) | Polling Station | 16,000 |  | ✅ | |  |
 | Ecuador | 2002 to 2023 | All | Local (mayor, municipal council, parish council), Regional (governor, provincial council) | Parish | 1,200 |  | ✅ | | .614 |
@@ -382,27 +389,27 @@ The full list of changes in this version and in each earlier version, country by
 | Finland | 2004 to 2022 | All | Local (municipal council), Regional (regional council, wellbeing services county council) | Voting Districts (2019), Municipality | 1,500 |  | ✅ | | 1 |
 | France | 2004 to 2021 | All | Local (departmental council, metropolitan council, municipal council), Regional (regional council) | Polling Station | 70,000| ✅ |  ✅ | | .965 |
 | Georgia | 2014 to 2024 | 2016, 2020, 2021, 2022, 2023, 2024 | Local (mayor, municipal council) | Polling Station | 1,200 |  | ✅ | | .965 |
-| Greece | 2019, 2023 | >= 2023 | Local (governor, mayor) | Polling Station | 23,000 |  | ✅ | | .893 |
+| Greece | 2019, 2023 | All | Local (governor, mayor) | Polling Station | 23,000 |  | ✅ | | .893 |
 | Greenland | 2005 to 2025 | All | Local (municipal council) | Settlements | 75 |  | ✅ | | .996 |
 | Guatemala | 2023 | None | Local (municipal corporation) | Polling Station | 24,000 |  | ✅ | |  |
 | Guyana | 2015, 2025 | None | Regional (regional council) | Polling Station | 2,500 |  | ✅ | |  |
 | Honduras | 2021 | None | Local (municipal corporation) | Polling Station | 18,000 |  | ✅ | |  |
 | Hong Kong | 2017, 2018, 2019 | All | Local (district council) | Polling Station | 200 |  | ✅ | | 1 |
 | Hungary | 2002 to 2026 | All | Local (budapest assembly, county assembly, mayor, minority self-government, municipal council) | Polling Station | 8,900 |  | ✅ | | .923 |
-| Iceland | 2002 to 2022 | None | Local (municipal council) | Parliamentary Constituency | 55 |  | ✅ | |  |
+| Iceland | 2002 to 2022 | All | Local (municipal council) | Parliamentary Constituency | 55 |  | ✅ | |  |
 | India | 2019, 2020, 2021, 2022 | !(2020, 2021, 2022) | Regional (parliament) | Polling Station | 61,000 |  | ✅ | | .573 |
-| Italy | 1964 to 2022 | >= 1991 | Local (mayor, municipal council, provincial council, provincial president), Regional (governor, regional council) | Municipality (commune) | 4,500 |  | ✅ | | .997 |
+| Italy | 1964 to 2022 | All | Local (mayor, municipal council, provincial council, provincial president), Regional (governor, regional council) | Municipality (commune) | 4,500 |  | ✅ | | .997 |
 | Jamaica | 2007 to 2024 | 2013 | Local (mayor, parish council) | Polling Station | 1,100 |  | ✅ | | .875 |
 | Kosovo | 2017 to 2025 | None | Local (mayor, municipal council) | Polling Station | 1,500 |  | ✅ | |  |
 | Kyrgyzstan | 2016 to 2024 | All | Local (municipal council, village council) | Polling Station | 810 |  | ✅ | | .918 |
 | Latvia | 2017, 2020, 2021, 2025 | All | Local (municipal council) | Polling Station | 730 |  | ✅ | | .962 |
 | Liechtenstein | 2003 to 2023 | All | Local (mayor, municipal council) | Municipality | 11 |  | ✅ | | 1 |
-| Lithuania | 2017, 2019, 2021, 2023 | !(2017, 2023) | Local (mayor, municipal council) | Precinct (apylinkės) | 1,000 |  | ✅ | | .996 |
+| Lithuania | 2017, 2019, 2021, 2023 | >= 2019 | Local (mayor, municipal council) | Precinct (apylinkės) | 1,000 |  | ✅ | | .996 |
 | Luxembourg | 2005, 2011, 2017, 2023 | All | Local (municipal council) | Municipality (commune) | 100 |  | ✅ | | 1 |
 | Madagascar | 2019, 2024 | None | Local (mayor, municipal council) | Polling Station | 1,700 |  | ✅ | |  |
 | Malawi | 2019, 2025 | All | Local (municipal council) | Polling Station | 13,000 |  | ✅ | | .980 |
 | Malaysia | 2008 to 2022 | != 2020 | Regional (parliament) | Polling District | 14,000 |  | ✅ | | .899 |
-| Malta | 2003 to 2024 | None | Local (municipal council) | Electoral Division | 33 |  | ✅ | |  |
+| Malta | 2003 to 2024 | All | Local (municipal council) | Locality | 33 |  | ✅ | |  |
 | Mexico | 2019 | None | Local (mayor), Regional (governor) | Polling Station | 2,700 |  | ✅ | |  |
 | Moldova | 2015 to 2025 | None | Local (district council, mayor, municipal council) | Polling Station | 850 |  | ✅ | |  |
 | Mongolia | 2020 | None | Local (district council, provincial council) | Polling Station | 2,400 |  | ✅ | |  |
@@ -418,15 +425,15 @@ The full list of changes in this version and in each earlier version, country by
 | Paraguay | 2003 to 2018 | None | Local (mayor, municipal council), Regional (departmental council, governor) | Polling Station | 13,000 |  | ✅ | |  |
 | Peru | 2006 to 2025 | None | Local (district council, provincial council), Regional (governor, regional council) | Polling Station | 29,000 |  | ✅ | |  |
 | Philippines | 2025 | All | Local (deputy mayor, governor, mayor, municipal council, provincial council, vice governor) | Polling Station | 92,000 |  | ✅ | | .861 |
-| Poland | 1998 to 2024 | >= 2006 | Local (county council, mayor, municipal council, regional council) | Village | [15,000, 30,000]| ✅ |  ✅ | | .999 |
+| Poland | 1998 to 2024 | All | Local (county council, mayor, municipal council, regional council) | Village | [15,000, 30,000]| ✅ |  ✅ | | .999 |
 | Portugal | 1976 to 2025 | All | Local (municipal assembly, municipal chamber, parish assembly), Regional (parliament) | Parish | 3,000| ✅ |  ✅ | | 1 |
-| Romania | 2016, 2020, 2021, 2024, 2025 | >= 2020 | Local (county council, governor, mayor, municipal council) | Polling Station | 12,000 |  | ✅ | | .997 |
+| Romania | 2016, 2020, 2021, 2024, 2025 | All | Local (county council, governor, mayor, municipal council) | Polling Station | 12,000 |  | ✅ | | .997 |
 | Russia | 2013, 2019, 2020, 2022, 2023 | !(2013, 2023) | Local (municipal council), Regional (governor) | Polling Station | 10,000 |  | ✅ | | .868 |
 | Slovakia | 2006 to 2024 | All | Local (mayor, municipal council), Regional (governor, regional council) | Polling Station | 1,500 |  | ✅ | | 1 |
 | South Africa | 2004 to 2024 | All | Local (district council, municipal council), Regional (parliament) | Voting Districts | 21,000 |  | ✅ | | .999 |
 | South Korea | 2002 to 2025 | 2012, 2014, 2016 to 2018, 2020 to 2025 | Local (education council, education superintendent, governor, mayor, municipal council, provincial council) | Neighborhood (dong) | 3,300 | ✅ |  ✅ | | .997 |
-| Spain | 1983 to 2023 | >= 2003 | Local (island council, municipal council, provincial assembly), Regional (parliament) | Polling Station | 56,000| ✅ |  ✅ | | .988  |
-| Sweden | 2002 to 2026 | >= 2006 | Local (municipal council), Regional (regional council) | Electoral District | 5,900| ✅ |  ✅ | | .998  |
+| Spain | 1983 to 2023 | All | Local (island council, municipal council, provincial assembly), Regional (parliament) | Polling Station | 56,000| ✅ |  ✅ | | .988  |
+| Sweden | 2002 to 2026 | All | Local (municipal council), Regional (regional council) | Electoral District | 5,900| ✅ |  ✅ | | .998  |
 | Taiwan | 2014 to 2022 | All | Local (mayoral, municipal council, village head) | Polling Station| [1,200, 18,000] | ✅ |  ✅ | | .994 |
 | Trinidad and Tobago | 2021, 2022, 2023, 2024 | None | Local (municipal council), Regional (parliament) | Parliamentary Constituency | 580 |  | ✅ | |  |
 | Turkey | 2014, 2019 | All | Local (mayor, municipal council, provincial council) | Polling Station | 190,000 |  | ✅ | | .927 |
