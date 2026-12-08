@@ -26,7 +26,7 @@ sage.set_source("gs://sage-archive/parquet")
 # Or use a local copy of the archive:
 # sage.set_source("path/to/parquet")
 
-sage.sage_countries()        # the 134 country names
+sage.sage_countries()        # the 154 country names
 sage.sage_years("Germany")   # the years with results for Germany
 sage.sage_columns()          # the columns in the release
 
