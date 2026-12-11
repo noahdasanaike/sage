@@ -2,7 +2,7 @@
 
 # Small-Area Global Elections (SAGE) Dataset
 
-[![Version](https://img.shields.io/badge/version-2.0.2-blue.svg)](https://github.com/noahdasanaike/sage)
+[![Version](https://img.shields.io/badge/version-2.0.3-blue.svg)](https://github.com/noahdasanaike/sage)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](https://opensource.org/licenses/MIT)
 
 SAGE contains granular, geocoded, and standardized electoral returns for **154 countries** and more than 2,500 country-elections from 1948 to 2026. Each row of the data corresponds to a single combination of country, electoral unit, year, election type, and party or candidate.
@@ -190,6 +190,13 @@ The full definitions of each column and the notes for each country are in the co
 ---
 
 ## Change Log
+
+#### v2.0.3 (December 10th, 2026)
+- Put 65 elections in 9 countries back on the polling-station geometry they had before v2.0.1: India's 2019 Lok Sabha election, Bangladesh 2018, South Korea's 2014, 2018 and 2022 local elections and 9 by-elections, Brazil 2004 and 18 by-election events, Bosnia and Herzegovina 2018 and 2022, Bulgaria 2013 and 2014, Denmark 2007, Kenya 2022 and Peru 2026. I had applied the 90% rule too mechanically: it overrode location work already checked election by election, and in several countries it counted advance, absentee and postal tallies, which have no polling place, against the stations. Units without a station location are Missing again in these elections, as before v2.0.1.
+- Kept the coarser polygons of v2.0.2 as optional joins: one units file and one polygons file per country in `addons/<Country>/` on the bucket, with a README on how to join them.
+- Replaced generated Thiessen cells or coarser polygons with official boundaries: polling districts in Denmark (2021, 2026), Slovenia (2021, 2022) and Jamaica (2011-2025), secciones in Mexico (2006, 2009, 2015, 2018), constituencies in Namibia (2014-2024), cadastral areas in Lebanon (2018, 2022), and counties in Iran (2017; derived from OpenStreetMap, not official).
+- Corrected about 36,000 station locations in India's 2024 Lok Sabha election (degree-minute coordinates stored as decimals, and Haridwar points placed in Uttar Pradesh, in the Election Commission's 2017 GPS list).
+- Rows, votes, and every column other than the geometry columns are unchanged.
 
 #### v2.0.2 (December 8th, 2026)
 - Located the elections that had no geometry, or that fell below the 90% rule, in 47 more countries: 15 in Latin America, 14 in Asia, Russia and the Middle East, and 18 in the Anglosphere, Africa, the Caribbean and Europe (older elections in Albania, Iceland, Montenegro and Switzerland). About 5.0 billion votes that had no location are now located, including Argentina 2011-2021, Peru 2006-2026, Ecuador 2006-2025, Mexico 1991-2003, South Korea's local elections, Russia 2000-2011, and Taiwan 1995-2016.
